@@ -116,7 +116,9 @@ class JournalReader:
         try:
             self.callback(journal_entry)
         except Exception:
-            print(f"Exception while processing journal entry:\n{traceback.format_exc()}")
+            print(
+                f"Exception while processing journal entry:\n{traceback.format_exc()}"
+            )
 
     @staticmethod
     def _read_complete_lines(file: BinaryIO) -> tuple[list[str], int]:

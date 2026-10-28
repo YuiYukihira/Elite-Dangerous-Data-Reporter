@@ -12,29 +12,20 @@ from eddr.journal_schemas.load_game import LoadGame
 from eddr.journal_schemas.loadout import Loadout
 from eddr.journal_schemas.location import Location
 from eddr.journal_schemas.market import Market
+from eddr.journal_schemas.mission_abandoned import MissionAbandoned
+from eddr.journal_schemas.mission_accepted import MissionAccepted
+from eddr.journal_schemas.mission_completed import MissionCompleted
+from eddr.journal_schemas.mission_failed import MissionFailed
 from eddr.journal_schemas.music import MusicEntry
+from eddr.journal_schemas.redeem_voucher import RedeemVoucher
+from eddr.journal_schemas.sell_exploration_data import (
+    MultiSellExplorationData,
+    SellExplorationData,
+)
 from eddr.journal_schemas.shutdown import Shutdown
 from eddr.journal_schemas.supercruise_entry import SuperCruiseEntry
 from eddr.journal_schemas.supercruise_exit import SuperCruiseExit
 from eddr.journal_schemas.undocked import Undocked
-
-VALID_JOURNAL_ENTRIES = [
-    Heading,
-    Commander,
-    Shutdown,
-    Location,
-    FSDJump,
-    CarrierJump,
-    SuperCruiseEntry,
-    SuperCruiseExit,
-    Docked,
-    Undocked,
-    CarrierStats,
-    Loadout,
-    Market,
-    LoadGame,
-    MusicEntry,
-]
 
 RawJournalEntry = RootModel[
     Annotated[
@@ -52,7 +43,14 @@ RawJournalEntry = RootModel[
         | Loadout
         | Market
         | LoadGame
-        | MusicEntry,
+        | MusicEntry
+        | MissionAccepted
+        | MissionAbandoned
+        | MissionCompleted
+        | MissionFailed
+        | RedeemVoucher
+        | SellExplorationData
+        | MultiSellExplorationData,
         Field(discriminator="event"),
     ]
 ]

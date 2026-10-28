@@ -20,6 +20,13 @@ class JournalEntryKind(str, enum.Enum):
     Market = "Market"
     LoadGame = "LoadGame"
     Music = "Music"
+    MissionAccepted = "MissionAccepted"
+    MissionAbandoned = "MissionAbandoned"
+    MissionCompleted = "MissionCompleted"
+    MissionFailed = "MissionFailed"
+    RedeemVoucher = "RedeemVoucher"
+    SellExplorationData = "SellExplorationData"
+    MultiSellExplorationData = "MultiSellExplorationData"
 
 
 class JournalEntryBase(BaseModel):

@@ -71,6 +71,7 @@ class CMDRLocationStation(CMDRLocationBase):
     location_type: Literal[CMDRLocationKind.Station] = CMDRLocationKind.Station
     name: str
     market_id: int
+    controlling_faction: str = Field(default="")
 
 
 class CMDRLocationCarrier(CMDRLocationBase):
@@ -107,3 +108,50 @@ class Carrier(SQLModel, table=True):
     market_id: int = Field(primary_key=True)
     callsign: str
     name: str
+
+
+class TradeProfit(BaseModel):
+    commodity: str
+    amount: int
+    profit: int
+
+
+class SpaceCombatZone(BaseModel):
+    difficulty: Literal["Low", "Medium", "High"]
+    capital_ship: bool
+    spec_ops: bool
+    captain: bool
+    propaganda: bool
+
+
+class GroundCombatZone(BaseModel):
+    difficulty: Literal["Low", "Medium", "High"]
+    settlement: str
+
+
+class BGSFaction(BaseModel):
+    name: str
+    mission_inf: dict[int, int] = Field(default={1: 0, 2: 0, 3: 0, 4: 0, 5: 0})
+    bvs: int = Field(default=0)
+    carto: int = Field(default=0)
+    trade: list[TradeProfit] = Field(default=[])
+    fails: int = Field(default=0)
+    cbs: int = Field(default=0)
+    sczs: list[SpaceCombatZone] = Field(default=[])
+    gczs: list[GroundCombatZone] = Field(default=[])
+
+
+class BGSRecord(SQLModel, table=True):
+    system_id: int = Field(primary_key=True)
+    system_name: str
+    last_updated: datetime
+    factions: dict[str, BGSFaction] = Field(
+        sa_type=PydanticJSON(dict[str, BGSFaction]), default={}
+    )
+
+
+class Mission(SQLModel, table=True):
+    mission_id: int = Field(primary_key=True)
+    faction_name: str
+    system_address: int
+    system_name: str

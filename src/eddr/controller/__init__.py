@@ -17,6 +17,7 @@ from watchdog.events import (
 )
 from watchdog.observers import Observer
 
+from eddr.controller.bgs import BGSController
 from eddr.controller.eddn import EDDNController
 from eddr.controller.find import FindController
 from eddr.controller.overview import OverviewController
@@ -80,6 +81,7 @@ class Controller:
         self.eddn = EDDNController(self)
         self.find = FindController(self)
         self.route = RouteController(self)
+        self.bgs = BGSController(self)
 
         self.update_pending_for_journal: dict[str, bool] = {}
 
@@ -196,9 +198,6 @@ class Controller:
                 db.add(carrier_info)
                 db.commit()
 
-            if not msg.active:
-                return
-
             cmdr = db.get(CMDRStatus, msg.fid)
             is_selected_cmdr = (
                 self.get_name_from_fid(msg.fid) == self.model.selected_cmdr_name.get()
@@ -284,6 +283,7 @@ class Controller:
                             system_coords=cmdr.location.root.system_coords,
                             name=cast(str, msg.entry.root.StationName),
                             market_id=cast(int, msg.entry.root.MarketID),
+                            controlling_faction=msg.entry.root.StationFaction.Name,
                         )
                     )
                 cmdr_updated = True
@@ -299,6 +299,7 @@ class Controller:
 
             self.eddn.process_entry(msg)
             self.route.process_journal_event(msg)
+            self.bgs.process_event(cmdr, msg)
 
     def _process_fsd_or_carrier_jump(
         self, cmdr: CMDRStatus, fid: str, msg: FSDJump | CarrierJump

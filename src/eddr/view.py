@@ -149,8 +149,6 @@ class LoadingView:
         self.progress.pack(side="top", fill="x", expand=False, padx=5, pady=5)
         self.counter = ttk.Label(self.frame, text="", justify="center")
         self.counter.pack(side="top", expand=False, padx=5, pady=5, anchor="n")
-        self.last_events = ttk.Label(self.frame, text="", justify="center")
-        self.last_events.pack(side="top", expand=False, padx=5, pady=5, anchor="n")
 
 
 class InactiveView:
