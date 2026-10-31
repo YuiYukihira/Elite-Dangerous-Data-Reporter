@@ -266,6 +266,7 @@ class FindView:
                 "DSSA Carrier",
                 "Exploration Carrier",
                 "Interstellar Factor",
+                "Fleet Carrier Admin",
             ],
             state="readonly",
         )

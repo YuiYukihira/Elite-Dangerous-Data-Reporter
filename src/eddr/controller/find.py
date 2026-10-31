@@ -226,4 +226,8 @@ class FindController:
             search_params["filters"] = {
                 "services": [{"name": {"value": ["Interstellar Factors Contact"]}}]
             }
+        elif search_type == "Fleet Carrier Admin":
+            search_params["filters"] = {
+                "services": [{"name": {"value": ["Fleet Carrier Administration"]}}]
+            }
         return search_params
