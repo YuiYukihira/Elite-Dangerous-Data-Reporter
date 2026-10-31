@@ -1,7 +1,7 @@
 import enum
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class JournalEntryKind(str, enum.Enum):
@@ -31,3 +31,23 @@ class JournalEntryKind(str, enum.Enum):
 
 class JournalEntryBase(BaseModel):
     timestamp: datetime
+
+
+class ActiveState(BaseModel):
+    State: str
+
+
+class PendingState(BaseModel):
+    State: str
+    Trend: float
+
+
+class Faction(BaseModel):
+    Name: str
+    FactionState: str
+    Government: str
+    Influence: float
+    Allegiance: str
+    Happiness: str
+    ActiveStates: list[ActiveState] | None = Field(default=None)
+    PendingStates: list[PendingState] | None = Field(default=None)

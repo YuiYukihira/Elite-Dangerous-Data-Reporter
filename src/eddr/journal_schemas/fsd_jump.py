@@ -2,32 +2,12 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from eddr.journal_schemas.base import JournalEntryBase, JournalEntryKind
+from eddr.journal_schemas.base import Faction, JournalEntryBase, JournalEntryKind
 
 
 class ControllingFaction(BaseModel):
     Name: str
     FactionState: str | None = Field(default=None)
-
-
-class ActiveState(BaseModel):
-    State: str
-
-
-class PendingState(BaseModel):
-    State: str
-    Trend: float
-
-
-class Faction(BaseModel):
-    Name: str
-    FactionState: str
-    Government: str
-    Influence: float
-    Allegiance: str
-    Happiness: str
-    ActiveStates: list[ActiveState] | None = Field(default=None)
-    PendingStates: list[PendingState] | None = Field(default=None)
 
 
 class ConflictFaction(BaseModel):

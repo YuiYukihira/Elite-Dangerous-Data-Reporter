@@ -7,6 +7,7 @@ from tkinter import BooleanVar, StringVar, Tk, ttk
 from typing import Any, Literal
 
 from eddr.components import SuggestionBox
+from eddr.constants import BGS_DETAILED_WINDOW_SIZE
 from eddr.models import Model
 from eddr.utils import APP_VERSION
 
@@ -64,6 +65,8 @@ class View:
         )
         style.layout("Danger.TButton", style.layout("Button.TButton"))
         style.configure("Danger.TButton", foreground="red")
+        style.configure("Header.TFrame", background=self.sheet_colors["header_bg"])
+        style.configure("Header.TLabel", background=self.sheet_colors["header_bg"])
 
         # Topbar
         self.top_bar = ttk.Frame(self.root)
@@ -86,6 +89,7 @@ class View:
         self.overview = OverviewView(self)
         self.find_view = FindView(self)
         self.route_view = RouteView(self)
+        self.bgs_view = BGSView(self)
 
         self._callbacks: Queue[
             tuple[Callable[..., Any], tuple[Any, ...], dict[str, Any]]
@@ -395,3 +399,80 @@ class ConfirmationPopup:
         self.popup.destroy()
         if self.on_cancel:
             self.on_cancel()
+
+
+class BGSView:
+    def __init__(self, parent: View):
+        self.parent = parent
+
+        self.tab = ttk.Frame(self.parent.tab_controller)
+        self.parent.tab_controller.add(self.tab, text="BGS")
+
+        self._quick_generate_feame = ttk.LabelFrame(self.tab, text="Quick Report")
+        self._quick_generate_feame.pack(side="top", fill="x", padx=5, pady=5)
+
+        self._quick_generate_system_frame = ttk.Frame(self._quick_generate_feame)
+        self._quick_generate_system_frame.pack(side="top", fill="x", padx=5, pady=5)
+
+        self._quick_generate_system_label = tk.Label(
+            self._quick_generate_system_frame, text="System:"
+        )
+        self._quick_generate_system_label.pack(side="left", padx=(0, 5))
+
+        self.quick_generate_system = StringVar(value="")
+        self.quick_generate_system_combobox = ttk.Combobox(
+            self._quick_generate_system_frame,
+            textvariable=self.quick_generate_system,
+            values=[],
+            state="readonly",
+        )
+        self.quick_generate_system_combobox.pack(side="left", fill="x", expand=False)
+
+        self.quick_generate_button = ttk.Button(
+            self._quick_generate_feame, text="Quick Generate"
+        )
+        self.quick_generate_button.pack(side="top", fill="x", padx=5, pady=5)
+
+        self.detailed_view_button = ttk.Button(self.tab, text="Detailed Report")
+        self.detailed_view_button.pack(side="top", fill="x", padx=5, pady=5)
+
+
+class BGSDetailedView:
+    def __init__(self, root: Tk):
+        self.window = tk.Toplevel(root)
+        self.window.transient(root)
+        self.window.title("Detailed BGS Report")
+        self.window.geometry(BGS_DETAILED_WINDOW_SIZE)
+        self.window.resizable(False, False)
+
+        self.frame = ttk.Frame(self.window)
+        self.frame.pack(fill="both", expand=True)
+
+        # top bar
+        self.top_bar = ttk.Frame(self.frame, style="Header.TFrame")
+        self.top_bar.pack(side="top", fill="x", expand=False, ipadx=5, ipady=5)
+
+        self.system_label = ttk.Label(
+            self.top_bar, text="System: ", style="Header.TLabel"
+        )
+        self.system_label.pack(side="left", padx=5)
+
+        # content
+        self.content = ttk.Frame(self.frame)
+        self.content.pack(side="top", fill="both", expand=True)
+
+        self.faction_label = ttk.Label(self.content, text="Faction")
+        self.faction_label.grid(column=1, row=0)
+
+        self.bvs_label = ttk.Label(self.content, text="BVs")
+        self.bvs_label.grid(column=2, row=0)
+
+        self.cargo_label = ttk.Label(self.content, text="Carto")
+        self.cargo_label.grid(column=3, row=0)
+
+        # bottom bar
+        self.bottom_bar = ttk.Frame(self.frame, style="Header.TFrame")
+        self.bottom_bar.pack(side="bottom", fill="x", expand=False, ipadx=5, ipady=5)
+
+        self.generate_button = ttk.Button(self.bottom_bar, text="Generate")
+        self.generate_button.pack(side="left", padx=5)

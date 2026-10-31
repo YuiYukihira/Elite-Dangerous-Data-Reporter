@@ -3,6 +3,7 @@ import os
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
+import pydantic
 from pydantic import BaseModel, RootModel, TypeAdapter
 from sqlalchemy import Dialect
 from sqlmodel import JSON, Field, SQLModel, TypeDecorator, create_engine
@@ -57,10 +58,15 @@ class CMDRLocationUnknown(BaseModel):
     location_type: Literal[CMDRLocationKind.Unknown] = CMDRLocationKind.Unknown
 
 
+class CMDRLocationFaction(BaseModel):
+    name: str
+
+
 class CMDRLocationBase(BaseModel):
     system_name: str
     system_address: int
     system_coords: tuple[float, float, float]
+    system_factions: list[CMDRLocationFaction]
 
 
 class CMDRLocationSuperCruise(CMDRLocationBase):
@@ -110,48 +116,50 @@ class Carrier(SQLModel, table=True):
     name: str
 
 
-class TradeProfit(BaseModel):
-    commodity: str
-    amount: int
-    profit: int
+class BgsActionKind(str, enum.Enum):
+    BVsRedeemed = "BVsRedeemed"
+    CBsRedeemed = "CBsRedeemed"
+    CartoSold = "CartoSold"
 
 
-class SpaceCombatZone(BaseModel):
-    difficulty: Literal["Low", "Medium", "High"]
-    capital_ship: bool
-    spec_ops: bool
-    captain: bool
-    propaganda: bool
+class BVsRedeemed(BaseModel):
+    kind: Literal[BgsActionKind.BVsRedeemed] = BgsActionKind.BVsRedeemed
+    value: int
 
 
-class GroundCombatZone(BaseModel):
-    difficulty: Literal["Low", "Medium", "High"]
-    settlement: str
+class CBsRedeemed(BaseModel):
+    kind: Literal[BgsActionKind.CBsRedeemed] = BgsActionKind.CBsRedeemed
+    value: int
 
 
-class BGSFaction(BaseModel):
-    name: str
-    mission_inf: dict[int, int] = Field(default={1: 0, 2: 0, 3: 0, 4: 0, 5: 0})
-    bvs: int = Field(default=0)
-    carto: int = Field(default=0)
-    trade: list[TradeProfit] = Field(default=[])
-    fails: int = Field(default=0)
-    cbs: int = Field(default=0)
-    sczs: list[SpaceCombatZone] = Field(default=[])
-    gczs: list[GroundCombatZone] = Field(default=[])
+class CartoSold(BaseModel):
+    kind: Literal[BgsActionKind.CartoSold] = BgsActionKind.CartoSold
+    value: int
 
 
-class BGSRecord(SQLModel, table=True):
-    system_id: int = Field(primary_key=True)
-    system_name: str
-    last_updated: datetime
-    factions: dict[str, BGSFaction] = Field(
-        sa_type=PydanticJSON(dict[str, BGSFaction]), default={}
-    )
+BGSAction = RootModel[
+    Annotated[
+        BVsRedeemed | CBsRedeemed | CartoSold, pydantic.Field(discriminator="kind")
+    ]
+]
 
 
-class Mission(SQLModel, table=True):
-    mission_id: int = Field(primary_key=True)
-    faction_name: str
+class BGSEvent(SQLModel, table=True):
+    id: int | None = Field(primary_key=True, default=None)
+    action: BGSAction = Field(sa_type=PydanticJSON(BGSAction))
+    cmdr_fid: str
+    timestamp: datetime
     system_address: int
     system_name: str
+    faction: str
+
+
+class GalaxyTick(SQLModel, table=True):
+    id: int | None = Field(primary_key=True, default=None)
+    timestamp: datetime
+
+
+class SystemTick(SQLModel, table=True):
+    id: int = Field(primary_key=True, default=None)
+    system_address: int
+    timestamp: datetime

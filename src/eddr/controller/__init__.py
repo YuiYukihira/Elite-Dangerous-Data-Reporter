@@ -26,6 +26,8 @@ from eddr.db import (
     Carrier,
     CMDRLocation,
     CMDRLocationCarrier,
+    CMDRLocationFaction,
+    CMDRLocationKind,
     CMDRLocationStation,
     CMDRLocationSuperCruise,
     CMDRLocationUnknown,
@@ -184,6 +186,7 @@ class Controller:
             self.update_pending_for_journal[journal_path] = False
 
     def _process_journal_msg(self, msg: JournalEntry):
+        print(f"Handling: {msg.entry.root.event}")
         with Session(engine) as db:
             if msg.entry.root.event == JournalEntryKind.CarrierStats:
                 carrier_info = db.get(Carrier, msg.entry.root.CarrierID)
@@ -258,6 +261,7 @@ class Controller:
                         system_name=cmdr.location.root.system_name,
                         system_address=cmdr.location.root.system_address,
                         system_coords=cmdr.location.root.system_coords,
+                        system_factions=cmdr.location.root.system_factions,
                     )
                 )
                 cmdr_updated = True
@@ -271,6 +275,7 @@ class Controller:
                             system_name=cmdr.location.root.system_name,
                             system_address=cmdr.location.root.system_address,
                             system_coords=cmdr.location.root.system_coords,
+                            system_factions=cmdr.location.root.system_factions,
                             callsign=cast(str, msg.entry.root.StationName),
                             market_id=cast(int, msg.entry.root.MarketID),
                         )
@@ -281,6 +286,7 @@ class Controller:
                             system_name=cmdr.location.root.system_name,
                             system_address=cmdr.location.root.system_address,
                             system_coords=cmdr.location.root.system_coords,
+                            system_factions=cmdr.location.root.system_factions,
                             name=cast(str, msg.entry.root.StationName),
                             market_id=cast(int, msg.entry.root.MarketID),
                             controlling_faction=msg.entry.root.StationFaction.Name,
@@ -309,6 +315,10 @@ class Controller:
                 system_name=msg.StarSystem,
                 system_address=msg.SystemAddress,
                 system_coords=msg.StarPos,
+                system_factions=[
+                    CMDRLocationFaction(name=faction.Name)
+                    for faction in msg.Factions or []
+                ],
             )
         )
 
@@ -321,6 +331,10 @@ class Controller:
                     system_name=msg.StarSystem,
                     system_address=msg.SystemAddress,
                     system_coords=msg.StarPos,
+                    system_factions=[
+                        CMDRLocationFaction(name=faction.Name)
+                        for faction in msg.Factions or []
+                    ],
                     callsign=cast(str, msg.StationName),
                     market_id=cast(int, msg.MarketID),
                 )
@@ -331,6 +345,10 @@ class Controller:
                     system_name=msg.StarSystem,
                     system_address=msg.SystemAddress,
                     system_coords=msg.StarPos,
+                    system_factions=[
+                        CMDRLocationFaction(name=faction.Name)
+                        for faction in msg.Factions or []
+                    ],
                     name=cast(str, msg.StationName),
                     market_id=cast(int, msg.MarketID),
                 )
@@ -341,6 +359,10 @@ class Controller:
                     system_name=msg.StarSystem,
                     system_address=msg.SystemAddress,
                     system_coords=msg.StarPos,
+                    system_factions=[
+                        CMDRLocationFaction(name=faction.Name)
+                        for faction in msg.Factions or []
+                    ],
                 )
             )
 
