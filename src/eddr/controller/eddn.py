@@ -12,6 +12,7 @@ from eddr.journal_schemas.base import JournalEntryKind
 from eddr.journal_schemas.docked import Docked
 from eddr.journal_schemas.fsd_jump import FSDJump
 from eddr.journal_schemas.market import Market, MarketFileEntry
+from eddr.journal_schemas.shipyard import Shipyard, ShipyardFileEntry
 from eddr.utils import APP_VERSION
 
 if TYPE_CHECKING:
@@ -60,6 +61,18 @@ class EDDNController:
             self._send_fsd_jump_to_eddn(cmdr, msg.entry.root)
         elif msg.entry.root.event == JournalEntryKind.Docked:
             self._send_docked_to_eddn(cmdr, msg.entry.root)
+        elif msg.entry.root.event == JournalEntryKind.Shipyard:
+            journal_dir = os.path.dirname(msg.journal_file)
+            shipyard_file = os.path.join(journal_dir, "shipyard.json")
+            shipyard_entry = None
+            with open(shipyard_file, "r") as f:
+                shipyard_entry = ShipyardFileEntry.model_validate_json(f.read())
+            if shipyard_entry is None:
+                return
+            if shipyard_entry.MarketID != msg.entry.root.MarketID:
+                return
+
+            self._send_shipyard(cmdr, msg.entry.root, shipyard_entry)
 
     @staticmethod
     def _get_header(cmdr: CMDRStatus) -> dict:
@@ -155,6 +168,30 @@ class EDDNController:
         }
 
         self.eddn_queue.put_nowait(market_msg)
+
+    def _send_shipyard(
+        self, cmdr: CMDRStatus, journal_msg: Shipyard, shipyard_info: ShipyardFileEntry
+    ):
+        ships = []
+        for ship in shipyard_info.PriceList:
+            ships.append(ship.ShipType)
+
+        shipyard_msg = {
+            "$schemaRef": "https://eddn.edcd.io/schemas/shipyard/2",
+            "header": self._get_header(cmdr),
+            "message": {
+                "horizons": cmdr.horizons,
+                "odyssey": cmdr.odyssey,
+                "timestamp": journal_msg.timestamp.isoformat(),
+                "systemName": journal_msg.StarSystem,
+                "stationName": journal_msg.StationName,
+                "marketId": journal_msg.MarketID,
+                "allowCombraMkIV": shipyard_info.AllowCobraMkIV,
+                "ships": ships,
+            },
+        }
+
+        self.eddn_queue.put_nowait(shipyard_msg)
 
     def _process_eddn_queue(self):
         while True:

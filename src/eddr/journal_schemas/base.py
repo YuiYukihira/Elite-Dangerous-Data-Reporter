@@ -20,6 +20,7 @@ class JournalEntryKind(str, enum.Enum):
     Market = "Market"
     LoadGame = "LoadGame"
     Music = "Music"
+    Shipyard = "Shipyard"
 
 
 class JournalEntryBase(BaseModel):
