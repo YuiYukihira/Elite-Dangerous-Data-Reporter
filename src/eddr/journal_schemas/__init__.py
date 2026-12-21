@@ -13,6 +13,7 @@ from eddr.journal_schemas.loadout import Loadout
 from eddr.journal_schemas.location import Location
 from eddr.journal_schemas.market import Market
 from eddr.journal_schemas.music import MusicEntry
+from eddr.journal_schemas.outfitting import Outfitting
 from eddr.journal_schemas.shipyard import Shipyard
 from eddr.journal_schemas.shutdown import Shutdown
 from eddr.journal_schemas.supercruise_entry import SuperCruiseEntry
@@ -36,6 +37,7 @@ VALID_JOURNAL_ENTRIES = [
     LoadGame,
     MusicEntry,
     Shipyard,
+    Outfitting,
 ]
 
 RawJournalEntry = RootModel[
@@ -55,7 +57,8 @@ RawJournalEntry = RootModel[
         | Market
         | LoadGame
         | MusicEntry
-        | Shipyard,
+        | Shipyard
+        | Outfitting,
         Field(discriminator="event"),
     ]
 ]

@@ -1,4 +1,5 @@
 import os
+import re
 import threading
 from queue import Queue
 from typing import TYPE_CHECKING, Any
@@ -12,6 +13,7 @@ from eddr.journal_schemas.base import JournalEntryKind
 from eddr.journal_schemas.docked import Docked
 from eddr.journal_schemas.fsd_jump import FSDJump
 from eddr.journal_schemas.market import Market, MarketFileEntry
+from eddr.journal_schemas.outfitting import Outfitting, OutfittingFileEntry
 from eddr.journal_schemas.shipyard import Shipyard, ShipyardFileEntry
 from eddr.utils import APP_VERSION
 
@@ -73,6 +75,18 @@ class EDDNController:
                 return
 
             self._send_shipyard(cmdr, msg.entry.root, shipyard_entry)
+        elif msg.entry.root.event == JournalEntryKind.Outfitting:
+            journal_dir = os.path.dirname(msg.journal_file)
+            outfitting_file = os.path.join(journal_dir, "outfitting.json")
+            outfitting_entry = None
+            with open(outfitting_file, "r") as f:
+                outfitting_entry = OutfittingFileEntry.model_validate_json(f.read())
+            if outfitting_entry is None:
+                return
+            if outfitting_entry.MarketID != msg.entry.root.MarketID:
+                return
+
+            self._send_outfitting(cmdr, msg.entry.root, outfitting_entry)
 
     @staticmethod
     def _get_header(cmdr: CMDRStatus) -> dict:
@@ -192,6 +206,44 @@ class EDDNController:
         }
 
         self.eddn_queue.put_nowait(shipyard_msg)
+
+    def _send_outfitting(
+        self,
+        cmdr: CMDRStatus,
+        journal_msg: Outfitting,
+        outfitting_info: OutfittingFileEntry,
+    ):
+        modules = []
+        for module in outfitting_info.Items:
+            if (
+                re.fullmatch(r"^Hpt_|^hpt|^Int_|^int_|_Armour_|_armour_", module.Name)
+                is None
+            ):
+                continue
+            modules.append(
+                {
+                    "id": module.id,
+                    "Name": module.Name,
+                    "BuyPrice": module.BuyPrice,
+                    "BuyMercCoinsPrice": module.BuyMercCoinsPrice or 0,
+                }
+            )
+
+        outfitting_msg = {
+            "$schemaRef": "https://eddn.edcd.io/schemas/outfitting/3",
+            "header": self._get_header(cmdr),
+            "message": {
+                "horizons": cmdr.horizons,
+                "odyssey": cmdr.odyssey,
+                "timestamp": journal_msg.timestamp.isoformat(),
+                "systemName": journal_msg.StarSystem,
+                "stationName": journal_msg.StationName,
+                "marketId": journal_msg.MarketID,
+                "modules": modules,
+            },
+        }
+
+        self.eddn_queue.put_nowait(outfitting_msg)
 
     def _process_eddn_queue(self):
         while True:
