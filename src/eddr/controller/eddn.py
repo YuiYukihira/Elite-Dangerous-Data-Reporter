@@ -56,9 +56,9 @@ class EDDNController:
                 return
 
             self._send_market(cmdr, msg.entry.root, market_entry)
-        if msg.entry.root.event == JournalEntryKind.FSDJump:
+        elif msg.entry.root.event == JournalEntryKind.FSDJump:
             self._send_fsd_jump_to_eddn(cmdr, msg.entry.root)
-        if msg.entry.root.event == JournalEntryKind.Docked:
+        elif msg.entry.root.event == JournalEntryKind.Docked:
             self._send_docked_to_eddn(cmdr, msg.entry.root)
 
     @staticmethod
