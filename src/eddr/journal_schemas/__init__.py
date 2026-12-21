@@ -6,6 +6,7 @@ from eddr.journal_schemas.carrier_jump import CarrierJump
 from eddr.journal_schemas.carrier_stats import CarrierStats
 from eddr.journal_schemas.commander import Commander
 from eddr.journal_schemas.docked import Docked
+from eddr.journal_schemas.fc_materials import FCMaterials
 from eddr.journal_schemas.fsd_jump import FSDJump
 from eddr.journal_schemas.heading import Heading
 from eddr.journal_schemas.load_game import LoadGame
@@ -38,6 +39,7 @@ VALID_JOURNAL_ENTRIES = [
     MusicEntry,
     Shipyard,
     Outfitting,
+    FCMaterials,
 ]
 
 RawJournalEntry = RootModel[
@@ -58,7 +60,8 @@ RawJournalEntry = RootModel[
         | LoadGame
         | MusicEntry
         | Shipyard
-        | Outfitting,
+        | Outfitting
+        | FCMaterials,
         Field(discriminator="event"),
     ]
 ]

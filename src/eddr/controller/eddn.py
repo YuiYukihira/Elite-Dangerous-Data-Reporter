@@ -11,6 +11,7 @@ from eddr.db import CMDRLocationKind, CMDRStatus, engine
 from eddr.journal_reader import JournalEntry
 from eddr.journal_schemas.base import JournalEntryKind
 from eddr.journal_schemas.docked import Docked
+from eddr.journal_schemas.fc_materials import FCMaterials, FCMaterialsFileEntry
 from eddr.journal_schemas.fsd_jump import FSDJump
 from eddr.journal_schemas.market import Market, MarketFileEntry
 from eddr.journal_schemas.outfitting import Outfitting, OutfittingFileEntry
@@ -87,6 +88,18 @@ class EDDNController:
                 return
 
             self._send_outfitting(cmdr, msg.entry.root, outfitting_entry)
+        elif msg.entry.root.event == JournalEntryKind.FCMaterials:
+            journal_dir = os.path.dirname(msg.journal_file)
+            fc_materials_file = os.path.join(journal_dir, "FCMaterials.json")
+            fc_materials_entry = None
+            with open(fc_materials_file, "r") as f:
+                fc_materials_entry = FCMaterialsFileEntry.model_validate_json(f.read())
+            if fc_materials_entry is None:
+                return
+            if fc_materials_entry.MarketID != msg.entry.root.MarketID:
+                return
+
+            self._send_fc_materials(cmdr, msg.entry.root, fc_materials_entry)
 
     @staticmethod
     def _get_header(cmdr: CMDRStatus) -> dict:
@@ -240,6 +253,40 @@ class EDDNController:
                 "stationName": journal_msg.StationName,
                 "marketId": journal_msg.MarketID,
                 "modules": modules,
+            },
+        }
+
+        self.eddn_queue.put_nowait(outfitting_msg)
+
+    def _send_fc_materials(
+        self,
+        cmdr: CMDRStatus,
+        journal_msg: FCMaterials,
+        fc_materials_info: FCMaterialsFileEntry,
+    ):
+        materials = []
+        for material in fc_materials_info.Items:
+            materials.append(
+                {
+                    "id": material.id,
+                    "Name": material.Name,
+                    "Price": material.Price,
+                    "Stock": material.Stock,
+                    "Demand": material.Demand,
+                }
+            )
+
+        outfitting_msg = {
+            "$schemaRef": "https://eddn.edcd.io/schemas/fcmaterials_journal/1",
+            "header": self._get_header(cmdr),
+            "message": {
+                "horizons": cmdr.horizons,
+                "odyssey": cmdr.odyssey,
+                "timestamp": journal_msg.timestamp.isoformat(),
+                "MarketId": journal_msg.MarketID,
+                "CarrierName": journal_msg.CarrierName,
+                "CarrierID": journal_msg.CarrierID,
+                "Items": materials,
             },
         }
 

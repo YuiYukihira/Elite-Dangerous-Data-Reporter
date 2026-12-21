@@ -21,6 +21,8 @@ class JournalEntryKind(str, enum.Enum):
     LoadGame = "LoadGame"
     Music = "Music"
     Shipyard = "Shipyard"
+    Outfitting = "Outfitting"
+    FCMaterials = "FCMaterials"
 
 
 class JournalEntryBase(BaseModel):

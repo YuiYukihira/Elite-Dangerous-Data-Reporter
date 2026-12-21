@@ -195,6 +195,19 @@ class Controller:
                     carrier_info.name = msg.entry.root.Name
                 db.add(carrier_info)
                 db.commit()
+            elif msg.entry.root.event == JournalEntryKind.FCMaterials:
+                carrier_info = db.get(Carrier, msg.entry.root.MarketID)
+                if not carrier_info:
+                    carrier_info = Carrier(
+                        market_id=msg.entry.root.MarketID,
+                        callsign=msg.entry.root.CarrierID,
+                        name=msg.entry.root.CarrierName,
+                    )
+                else:
+                    carrier_info.name = msg.entry.root.CarrierName
+                    carrier_info.callsign = msg.entry.root.CarrierID
+                db.add(carrier_info)
+                db.commit()
 
             if not msg.active:
                 return
